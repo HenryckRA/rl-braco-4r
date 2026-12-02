@@ -12,6 +12,8 @@ dependencies = [
     "gymnasium>=1.0",
     "stable-baselines3>=2.3",
     "mujoco>=3.1",
+    "pandas",
+    "matplotlib",
     "pytest",
 ]
 

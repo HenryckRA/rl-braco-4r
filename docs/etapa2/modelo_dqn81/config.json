@@ -1,0 +1,21 @@
+{
+  "niveis": 3,
+  "n_acoes": 81,
+  "passos": 500000,
+  "seed": 2,
+  "minutos": 8.2,
+  "hiperparametros": {
+    "learning_rate": "0.0005",
+    "buffer_size": "200000",
+    "learning_starts": "5000",
+    "batch_size": "128",
+    "gamma": "0.99",
+    "train_freq": "4",
+    "gradient_steps": "1",
+    "target_update_interval": "1000",
+    "exploration_fraction": "0.2",
+    "exploration_initial_eps": "1.0",
+    "exploration_final_eps": "0.05",
+    "policy_kwargs": "{'net_arch': [256, 256]}"
+  }
+}

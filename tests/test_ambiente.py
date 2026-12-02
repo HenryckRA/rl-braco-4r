@@ -35,3 +35,27 @@ def test_sem_torque_o_braco_cai():
     for _ in range(25):
         env.step(np.zeros(4))
     assert env._ponta()[0][2] < z0
+
+
+def test_violacao_nao_encerra():
+    """Violação dá penalidade por passo, mas só o sucesso encerra a tentativa."""
+    env = Braco4Env()
+    env.reset(seed=0)  # nesta semente, com torque zero a ponta atravessa o chão
+    violou = False
+    for _ in range(env.max_passos):
+        _, r, term, trunc, info = env.step(np.zeros(4))
+        if info["violacao"]:
+            violou = True
+            assert not term and r <= -env.r_limite
+        if term or trunc:
+            break
+    assert violou
+
+
+def test_acoes_discretas():
+    from braco4.discreto import AcoesDiscretas
+    for n, total in [(3, 81), (5, 625)]:
+        env = AcoesDiscretas(Braco4Env(), n)
+        assert env.action_space.n == total
+        assert env.tabela.shape == (total, 4)
+        assert np.all(np.abs(env.tabela) <= 1.0)

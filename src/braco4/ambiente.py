@@ -6,7 +6,7 @@ Tarefa: levar a ponta até um alvo 3D chegando com um ângulo de elevação pedi
 Estado (21): cos q (4), sin q (4), q̇ (4), posição do alvo (3), cos/sin φ* (2),
              erro de posição Δp (3), erro de ângulo Δφ (1)
 Ação    (4): a ∈ [-1, 1]⁴  →  τ_i = gear_i · a_i (gear definido no XML)
-Recompensa:  r = −d − w·|Δφ| − λ‖a‖²  (+ R_suc no sucesso, − R_lim em violação)
+Recompensa:  r = −d − w·|Δφ| − λ‖a‖²  (+ R_suc no sucesso; − R_lim a cada passo em violação)
 """
 from pathlib import Path
 
@@ -37,7 +37,7 @@ class Braco4Env(gym.Env):
         tol_vel=0.5,            # ‖q̇‖ máx. para considerar "parado" [rad/s]
         vel_max=10.0,           # limite de velocidade das juntas [rad/s]
         r_sucesso=10.0,
-        r_limite=10.0,
+        r_limite=1.0,           # penalidade POR PASSO em violação (não encerra)
     ):
         super().__init__()
         self.model = mujoco.MjModel.from_xml_path(str(XML))
@@ -120,7 +120,9 @@ class Braco4Env(gym.Env):
         if violacao:
             recompensa -= self.r_limite
 
-        terminated = bool(sucesso or violacao)
+        # Só o sucesso encerra a tentativa. Se a violação encerrasse, "se sabotar"
+        # poderia render mais que continuar tentando (−10 uma vez < soma de −d).
+        terminated = bool(sucesso)
         truncated = self.passo >= self.max_passos
         info = {"distancia": d, "erro_angulo": erro_ang,
                 "sucesso": bool(sucesso), "violacao": violacao}

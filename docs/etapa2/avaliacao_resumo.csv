@@ -1,0 +1,5 @@
+metodo,episodios,retorno_medio,dist_final_mediana_cm,dist_final_media_cm,dist_min_mediana_cm,erro_ang_mediano_graus,taxa_perto_5cm,taxa_sucesso,passos_violacao_medio
+Aleatória,100,-282.467,81.97,79.827,46.411,63.882,0.0,0.0,104.06
+DQN 625 ações,300,-102.095,30.112,35.484,16.859,37.708,0.01,0.0,6.353
+DQN 81 ações,300,-63.249,16.206,19.496,8.193,23.485,0.057,0.0,0.947
+Torque zero,100,-292.704,86.33,79.672,48.234,72.161,0.0,0.0,117.46
