@@ -1,7 +1,8 @@
-"""Grava um GIF do braço em algumas tentativas de teste (DQN treinado ou ações aleatórias).
+"""Grava um GIF do braço em algumas tentativas de teste (DQN, PPO ou SAC treinado, ou ações aleatórias).
 
 Uso:
     python scripts/gravar_gif.py docs/etapa2/modelo_dqn81/modelo.zip --saida dqn81.gif
+    python scripts/gravar_gif.py resultados/sac_s0/modelo.zip --saida sac.gif
     python scripts/gravar_gif.py aleatoria --saida aleatoria.gif
 
 Num computador sem tela (servidor Linux), rode com MUJOCO_GL=osmesa ou MUJOCO_GL=egl.
@@ -32,6 +33,20 @@ def simular(politica, tentativas):
     base = Braco4Env()
     if politica == "aleatoria":
         env, pol, titulo = base, (lambda o: base.action_space.sample()), "Torques aleatórios"
+    elif json.loads(Path(politica).with_name("config.json").read_text()).get("algoritmo") in ("PPO", "SAC"):
+        import pickle
+        from stable_baselines3 import PPO, SAC
+        alg = json.loads(Path(politica).with_name("config.json").read_text())["algoritmo"]
+        env, titulo = base, alg
+        if alg == "PPO":  # PPO: reaplica a normalização da observação salva no treino
+            modelo = PPO.load(politica, device="cpu")
+            with open(Path(politica).with_name("vecnormalize.pkl"), "rb") as f:
+                vn = pickle.load(f)
+            vn.training = False
+            pol = lambda o: modelo.predict(vn.normalize_obs(o), deterministic=True)[0]
+        else:
+            modelo = SAC.load(politica, device="cpu")
+            pol = lambda o: modelo.predict(o, deterministic=True)[0]
     else:
         from stable_baselines3 import DQN
         cfg = Path(politica).with_name("config.json")
@@ -106,7 +121,7 @@ def desenhar(arquivo_npz, saida):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("politica", help="caminho do modelo DQN (.zip), 'aleatoria', ou um .npz (uso interno)")
+    ap.add_argument("politica", help="caminho do modelo DQN, PPO ou SAC (.zip), 'aleatoria', ou um .npz (uso interno)")
     ap.add_argument("--saida", default="simulacao.gif")
     ap.add_argument("--tentativas", type=int, nargs="+", default=[0, 1, 2],
                     help="índices das tentativas de teste (semente 10000 + índice)")

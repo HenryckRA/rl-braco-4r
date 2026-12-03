@@ -1,11 +1,11 @@
-"""Avalia os DQNs treinados e duas referências nos MESMOS 100 episódios (alvos e poses iguais).
+"""Avalia os DQNs, PPOs e SACs treinados e duas referências nos MESMOS 100 episódios (alvos e poses iguais).
 
 Referências:
     aleatória    — torques contínuos sorteados a cada passo
     torque zero  — não faz nada (o braço cai pela gravidade)
 
 Uso:
-    python scripts/avaliar.py                 # avalia tudo em resultados/dqn_*
+    python scripts/avaliar.py                 # avalia tudo em resultados/dqn_*, ppo_* e sac_*
     python scripts/avaliar.py --episodios 100
 
 Saída:
@@ -14,11 +14,12 @@ Saída:
 """
 import argparse
 import json
+import pickle
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from stable_baselines3 import DQN
+from stable_baselines3 import DQN, PPO, SAC
 
 from braco4 import Braco4Env
 from braco4.discreto import AcoesDiscretas, RegistroEpisodio
@@ -68,6 +69,34 @@ if __name__ == "__main__":
         nome = f"DQN {cfg['n_acoes']} ações"
         for l in rodar(env, pol, args.episodios):
             todos.append({"metodo": nome, "seed": cfg["seed"], **l})
+        print("avaliado:", pasta.name)
+
+    # PPOs treinados (ação contínua). A rede foi treinada vendo a observação normalizada,
+    # então aplica-se a MESMA normalização salva no treino (congelada: training=False).
+    for pasta in sorted(Path("resultados").glob("ppo_s*")):
+        if not (pasta / "modelo.zip").exists():
+            continue
+        cfg = json.loads((pasta / "config.json").read_text())
+        with open(pasta / "vecnormalize.pkl", "rb") as f:
+            vn = pickle.load(f)
+        vn.training, vn.norm_reward = False, False
+        env = RegistroEpisodio(Braco4Env())
+        modelo = PPO.load(pasta / "modelo", device="cpu")
+        pol = lambda o: modelo.predict(vn.normalize_obs(o), deterministic=True)[0]
+        for l in rodar(env, pol, args.episodios):
+            todos.append({"metodo": "PPO", "seed": cfg["seed"], **l})
+        print("avaliado:", pasta.name)
+
+    # SACs treinados (ação contínua, sem normalização da observação)
+    for pasta in sorted(Path("resultados").glob("sac_s*")):
+        if not (pasta / "modelo.zip").exists():
+            continue
+        cfg = json.loads((pasta / "config.json").read_text())
+        env = RegistroEpisodio(Braco4Env())
+        modelo = SAC.load(pasta / "modelo", device="cpu")
+        pol = lambda o: modelo.predict(o, deterministic=True)[0]
+        for l in rodar(env, pol, args.episodios):
+            todos.append({"metodo": "SAC", "seed": cfg["seed"], **l})
         print("avaliado:", pasta.name)
 
     df = pd.DataFrame(todos)

@@ -23,21 +23,41 @@ Em vez de programar o caminho do braço ponto a ponto, um agente de RL aprende p
 
 O alvo é gerado a partir de uma pose aleatória do próprio braço, o que garante que ele é alcançável com o ângulo pedido.
 
-Algoritmos: **DQN** com torques discretizados (Etapa 2) e, em seguida, **PPO** e **SAC** com ação contínua (Stable-Baselines3).
+Algoritmos (Stable-Baselines3): **DQN** com torques discretizados (Etapa 2), **PPO** com ação contínua (pedido na entrega final) e **SAC** com ação contínua (extra).
+
+## Resultado final
+
+Mesmo teste para todos: 100 tentativas novas (sementes 10000–10099). DQN, PPO e SAC: 3 sementes × 100 tentativas.
+
+| Método | Distância final (mediana) | Terminou a < 5 cm | Sucesso completo | Erro de ângulo (mediana) |
+|---|---|---|---|---|
+| Torques aleatórios | 82 cm | 0% | 0% | 64° |
+| DQN 81 ações | 16 cm | 6% | 0% | 23° |
+| PPO (5 épocas por lote) | 26 cm | 5% | 0,3% | 19° |
+| **SAC** | **15 cm** | 5% | **0,7%** | **14°** |
+
+Detalhes, gráficos e GIFs em [`docs/final`](docs/final).
+
+| DQN 81 ações | PPO | SAC |
+|---|---|---|
+| ![DQN](docs/etapa2/dqn81.gif) | ![PPO](docs/final/ppo.gif) | ![SAC](docs/final/sac.gif) |
 
 ## Estrutura
 
 ```
 ├── docs/
 │   ├── etapa1/              # apresentação da Etapa 1 (PDF)
-│   └── etapa2/              # resultados do DQN: gráficos, tabela e modelo treinado
+│   ├── etapa2/              # resultados do DQN: gráficos, tabela e modelo treinado
+│   └── final/               # entrega final: slides, resumo, gráficos e GIFs (DQN, PPO, SAC)
 ├── src/braco4/
 │   ├── braco4.xml           # modelo do braço no MuJoCo (elos, juntas, motores)
 │   ├── ambiente.py          # ambiente Gymnasium Braco4-v0 (estado, ação, recompensa)
 │   └── discreto.py          # discretização dos torques para o DQN
 ├── scripts/
-│   ├── treinar.py           # treino PPO/SAC
+│   ├── treinar.py           # treino PPO/SAC simples da Etapa 1 (substituído pelos dois abaixo)
 │   ├── treinar_dqn.py       # treino DQN (Etapa 2)
+│   ├── treinar_ppo.py       # treino PPO (entrega final)
+│   ├── treinar_sac.py       # treino SAC (entrega final)
 │   ├── avaliar.py           # teste em 100 tentativas + referências
 │   ├── graficos.py          # curvas de aprendizado e gráfico de teste
 │   ├── gravar_gif.py        # GIF das tentativas de teste
@@ -61,10 +81,16 @@ python scripts/avaliar.py                          # testa tudo em resultados/
 python scripts/graficos.py                         # gera resultados/graficos/*.png
 python scripts/visualizar.py docs/etapa2/modelo_dqn81/modelo.zip   # assistir o DQN (janela 3D)
 python scripts/gravar_gif.py docs/etapa2/modelo_dqn81/modelo.zip --saida dqn81.gif   # GIF
+
+# Entrega final: PPO (~7–17 min por semente) e SAC (~2 h 15 por semente)
+python scripts/treinar_ppo.py --passos 1000000 --seed 0
+python scripts/treinar_sac.py --passos 500000 --seed 0
+python scripts/avaliar.py && python scripts/graficos.py
+python scripts/gravar_gif.py resultados/sac_s0/modelo.zip --saida sac.gif
 ```
 
 ## Entregas
 
 - [x] **Etapa 1 (29/10/2026):** descrição do problema: ambiente/estado, ações e recompensas ([`docs/etapa1`](docs/etapa1))
 - [x] **Etapa 2 (17/11/2026):** DQN com torques discretizados: resultados e gráficos ([`docs/etapa2`](docs/etapa2))
-- [ ] Etapa 3: _a definir pelo professor_
+- [x] **Entrega final (03/12/2026):** PPO (pedido) e SAC (extra), comparados com o DQN no mesmo teste ([`docs/final`](docs/final))
